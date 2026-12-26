@@ -4,7 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
     branches: [main]
+  workflow_dispatch:
+
+# Only superseded PR runs are cancelled. Main, tags, manual jobs remain independent.
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   typecheck-and-build:
@@ -15,7 +22,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - run: npx turbo run typecheck
       - name: Build desktop (Vite only)
         run: |
@@ -23,6 +30,7 @@ jobs:
           npx vite build
 
   build-desktop-windows:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     needs: typecheck-and-build
     runs-on: windows-latest
     steps:
@@ -31,7 +39,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - name: Build Windows installer (NSIS + MSIX)
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -51,6 +59,7 @@ jobs:
           if-no-files-found: warn
 
   build-desktop-mac:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     needs: typecheck-and-build
     runs-on: macos-latest
     steps:
@@ -59,7 +68,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - name: Build macOS DMG
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -74,6 +83,7 @@ jobs:
           if-no-files-found: warn
 
   build-ios:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     needs: typecheck-and-build
     runs-on: macos-latest
     steps:
@@ -82,7 +92,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm install
+      - run: npm ci
       - name: Install CocoaPods
         run: |
           cd packages/mobile/ios
