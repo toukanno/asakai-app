@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 
 export function useShuffle() {
   const [input, setInput] = useState('')
@@ -18,7 +18,22 @@ export function useShuffle() {
     }
   }, [input])
 
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const stopShuffle = useCallback(() => {
+    if (intervalRef.current !== null) {
+      clearInterval(intervalRef.current)
+      intervalRef.current = null
+    }
+  }, [])
+
+  // アンマウント時にアニメーション用のタイマーを止める
+  useEffect(() => stopShuffle, [stopShuffle])
+
   const shuffleMembers = useCallback(() => {
+    if (members.length === 0) return
+    // 連打されてもタイマーが重複しないように、前のものを止めてから始める
+    stopShuffle()
     setIsShuffling(true)
     let count = 0
     const interval = setInterval(() => {
@@ -31,15 +46,19 @@ export function useShuffle() {
       count++
       if (count >= 8) {
         clearInterval(interval)
+        intervalRef.current = null
         setIsShuffling(false)
       }
     }, 100)
-  }, [members])
+    intervalRef.current = interval
+  }, [members, stopShuffle])
 
   const resetMembers = useCallback(() => {
+    stopShuffle()
+    setIsShuffling(false)
     setMembers([])
     setShuffled([])
-  }, [])
+  }, [stopShuffle])
 
   return {
     input,
