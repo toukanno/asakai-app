@@ -25,6 +25,9 @@ npm install
 # 全パッケージの型チェック
 npm run typecheck
 
+# 全パッケージのテスト（共有フック: Vitest / モバイル: Jest）
+npm test
+
 # デスクトップ開発
 npm run dev -w @asakai/desktop
 

@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm install
       - run: npx turbo run typecheck
+      - name: Unit tests
+        run: npm test
       - name: Build desktop (Vite only)
         run: |
           cd packages/desktop
@@ -99,5 +101,5 @@ jobs:
             -scheme AsakaiMobile \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'generic/platform=iOS Simulator' \
             build
