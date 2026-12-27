@@ -18,20 +18,20 @@ export function useAgenda() {
   }, [])
 
   const handleTimerComplete = useCallback(() => {
+    if (currentIndex === null) return
     setItems(prev =>
       prev.map((item, i) =>
         i === currentIndex ? { ...item, completed: true } : item
       )
     )
-    setCurrentIndex(prev => {
-      if (prev === null) return null
-      const next = prev + 1
-      if (next >= items.length) {
-        setIsRunning(false)
-        return null
-      }
-      return next
-    })
+    // state 更新関数の中で別の setState を呼ばない（StrictMode の二重実行対策）
+    const next = currentIndex + 1
+    if (next >= items.length) {
+      setIsRunning(false)
+      setCurrentIndex(null)
+    } else {
+      setCurrentIndex(next)
+    }
   }, [currentIndex, items.length])
 
   const skipItem = useCallback(() => {
